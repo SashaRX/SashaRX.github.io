@@ -49,7 +49,7 @@ Dock the panel wherever it suits your workspace. The **Export** tab keeps **Proj
 
 Place one asset's render meshes and collision meshes under one Dummy. If you already have that hierarchy, start with Analyze.
 
-These steps match the public **1.3.11** downloads and the updated PDF. Screenshots show earlier builds and may omit the new tag and material controls; follow the current button names below.
+These steps match the public **1.3.12** downloads and the updated PDF. Screenshots show earlier builds and may omit the new tag and material controls; follow the current button names below.
 
 1. Select the meshes of one asset in Max. Open **Export → Models**.
 2. Enter an informative **Asset name**, such as `TrashCan`. Toggle **At center / At bottom / At LOD0 pivot**, optionally enable **Auto LODs**, and click **Create Dummy** above the model list.

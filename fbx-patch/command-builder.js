@@ -182,6 +182,7 @@ function initReference() {
   const groups = [...document.querySelectorAll('.option-reference .option-group')];
   const ru = document.documentElement.lang === 'ru';
   const count = document.querySelector('#option-count');
+  const total = document.querySelectorAll('.option-reference .flag-entry').length;
   const initialState = new Map();
   search.addEventListener('input', () => {
     const terms = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -199,9 +200,9 @@ function initReference() {
       else if (initialState.has(group)) group.open = initialState.get(group);
     }
     if (!terms.length) initialState.clear();
-    count.textContent = ru ? `Параметров: ${visible} / ${options.length}` : `${visible} / ${options.length} options`;
+    count.textContent = ru ? `Параметров: ${visible} / ${total}` : `${visible} / ${total} options`;
   });
-  count.textContent = ru ? `Все ${options.length} параметра · выбери категорию` : `All ${options.length} options · choose a category`;
+  count.textContent = ru ? `Параметров: ${total} · выбери категорию` : `All ${total} options · choose a category`;
   document.querySelector('.reference-search').hidden = false;
 }
 if (typeof document !== 'undefined') { initBuilder(); initReference(); }

@@ -1,5 +1,16 @@
 # FBX Patch Tool validation
 
+## 1.2.0 release scope
+
+The Windows release build runs all CTest suites with MSVC and the Autodesk FBX SDK.
+It also runs the CLI regressions against the executable extracted from the ZIP,
+with only System32 on PATH. BUILD_INFO.json records the source commit, linked SDK,
+binary SHA-256 and actual CTest count for the package.
+
+Generated fixtures cover Phong slot order on nodes sharing a material and failure
+propagation from workers and material-pool surveys. The archived ReceptionDoor
+still requires three imports in Unity 6000.2.6f2 with its original project.
+
 ## 1.1.1 release scope
 
 The 1.1.1 release gates use only generated SDK fixtures: helper checks, SDK/CLI

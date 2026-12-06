@@ -1,10 +1,10 @@
-# FBX Patch Tool 1.1.1
+# FBX Patch Tool 1.2.0
 
 Complete Windows x64 command reference. No Max, Unity or Qt installation is needed.
 
 Audit and repair existing FBX libraries: materials, textures, UVs, vertex colors, collisions, normals, smoothing, units, axes, geometry and metadata. Process multiple files and folders in one run.
 
-Download: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.1.1
+Download: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.2.0
 
 ## Quick start
 
@@ -23,7 +23,7 @@ Without repair flags the tool only audits. -n previews repairs without FBX/backu
 
 Shared diffuse textures used by meshes with different UV0 names are reported as UVSET-CONFLICT. Their UVSet is preserved; rename the source UV0 channels consistently or use separate texture/material bindings before retrying that repair.
 
-## All 65 user-facing options
+## All 72 user-facing options
 
 ### Run and output
 
@@ -122,9 +122,13 @@ Shared diffuse textures used by meshes with different UV0 names are reported as 
 
 | Option | Behavior |
 |---|---|
-| `--remove-orphan-vertices` | Remove vertices unused by any polygon and remap affected control-point layer data. |
-| `--remove-degenerate-polys` | Remove invalid polygons with too few or repeated vertices and zero-area triangles. |
+| `--remove-orphan-vertices` | Remove control points no polygon uses, on every mesh once (render, _COL, shared). Survivors keep their order; every layer value is copied and read back. Deformed or unsupported meshes are skipped (CLEANUP-SKIPPED). Combines with strict modes. See "Mesh cleanup". |
+| `--remove-degenerate-polys` | Remove polygons with fewer than 3 distinct corners or zero area (size-relative tolerance). A repeated corner on a real face is kept (REPEATED-CORNER-POLYS). Same rules as above. See "Mesh cleanup". |
 | `--strip-empty-meshes` | Remove nodes whose mesh has zero control points or zero polygons. |
+| `--prune-orphan-points` | Remove control points no polygon of their own geometry uses by editing the binary FBX in place, without the SDK re-export. Only Vertices, PolygonVertexIndex and per-control-point (ByVertice) layer arrays change; the FBX version and the content of every other record are kept (record offsets, array headers and footer padding are recomputed). A file is skipped with the exact reason if any mesh with orphans fails a check (bounds change, deformer, damaged index, unknown layer); nothing is written and there is no fallback to a re-export. Always keeps a verified backup; replaces the file atomically. Runs alone (only --short-paths, -n, -v, -r, -j, --report-file). See "Orphan points without a re-export". |
+| `--remove-exact-zero-area-triangles` | Remove triangles whose area is exactly zero (cross product of two edges zero on the stored coordinates, evaluated exactly; no epsilon) by editing the binary FBX in place, without the SDK re-export. Slivers of non-zero area, quads and n-gons are never removed or triangulated; control points are never removed. Only PolygonVertexIndex, per-corner and per-polygon layers, Edges and per-edge layers lose the removed entries; every other record is kept. A file is skipped with the exact reason if a mesh fails a check (ambiguous Edges renumbering, a material slot left empty, bounds change, deformer, unknown layer); nothing is written and there is no fallback to a re-export. Always keeps a verified backup; replaces the file atomically. Runs alone (only --short-paths, -n, -v, -r, -j, --report-file). See "Zero-area triangles without a re-export". |
+| `--strip-collider-materials` | For meshes a collision manifest confirms as collision-only, remove the Material → Model links, the geometry's LayerElementMaterial and its Layer entries, a Material no other Model uses (with its Texture links; Texture objects and paths stay) and its Definitions count, by editing the binary FBX in place without an SDK re-export. A material shared with a render mesh stays bound to it. Requires --collision-manifest; a _COL suffix alone is never enough. Same verification, backup and atomic replace as --prune-orphan-points. Runs alone. See "Collider materials". |
+| `--collision-manifest PATH` | The audit's list of collision-only meshes, one `<fbx path> TAB <model name>` line each. Required by --strip-collider-materials; with --remove-exact-zero-area-triangles a confirmed collision-only mesh is exempt from the MikkTSpace tangent check. A listed mesh counts only if the file has exactly one Mesh Model of that name and no unlisted Model shares its geometry. |
 
 ### Scene cleanup
 
@@ -135,6 +139,12 @@ Shared diffuse textures used by meshes with different UV0 names are reported as 
 | `--strip-non-mesh-nodes` | Remove cameras, lights, skeletons and other non-mesh attributes; retain mesh/null hierarchy. Suitable for static props, not a skinned-animation cleanup preset. |
 | `--strip-hidden-nodes` | Remove nodes hidden by their FBX Visibility property, while keeping hidden collision nodes. |
 | `--strip-empty-dummies` | Remove leaf null/dummy nodes with no children and identity transform. Keep non-empty groups and transformed helpers. |
+
+### File encoding
+
+| Option | Behavior |
+|---|---|
+| `--convert-ascii-to-binary` | Re-save every ASCII FBX as binary through the FBX SDK; being ASCII is enough to trigger the rewrite. Binary inputs are not rewritten by this flag. The scene is written as imported, at the SDK's native FBX version (FBX 2020), with a .fbx.bak of the ASCII original unless --no-backup. Not combinable with the strict modes or --prune-orphan-points. |
 
 ### Names and source diagnostics
 
@@ -149,13 +159,15 @@ Shared diffuse textures used by meshes with different UV0 names are reported as 
 
 ### Strict modes
 
-Opt-in and independent; any combination of the three is allowed. They cannot be combined with legacy repair flags (exit code 1). See "Strict modes in detail" below.
+Opt-in and independent; any combination is allowed, also with --remove-degenerate-polys and --remove-orphan-vertices. Other legacy repair flags are rejected (exit code 1). See "Strict modes in detail" below.
 
 | Option | Behavior |
 |---|---|
 | `--normalize-render-channels` | On render meshes (not _COL, not shared with a _COL node) add each missing UV0/UV1/UV2 on its own layer, filled with (0, 0), (0, 0) and (1, 0); a missing UV1 next to an authored UV0 is an exact copy of UV0 instead, because Unity lightmaps a mesh without TexCoord1 through TexCoord0. Add opaque white colour on layer 0 when no layer has one. Remove UVs on layers ≥ 3, and extra colours when layer 0 holds a valid one. A damaged UV0–UV2 or layer-0 colour is an error: the whole file is left untouched and the run exits 2. Ambiguous layouts are reported and the mesh is skipped. Existing valid channels are never rewritten. |
 | `--restore-missing-smoothing` | On render meshes with no smoothing element, derive 3ds Max smoothing groups that reproduce the authored normals exactly (1e-5 equality, not an angle) and write them on layer 0. Faceted faces get distinct non-zero groups; only when more than 32 bits would be needed do isolated faceted faces fall back to group 0. A split that groups cannot express, or a mesh with damaged UV0–UV2/colour, is reported and skipped. Normals and tangents are never changed. |
 | `--clean-col-geometry` | On _COL meshes remove UVs, vertex colours, normals, tangents, binormals, smoothing and material elements, and disconnect the node's materials without destroying them. Geometry, names and transforms are kept. Shared or deformed _COL meshes are reported and skipped. |
+| `--split-by-material` | A render mesh whose polygons use N materials becomes N child nodes of the original node, one material and one Unity submesh each, named `<node>_<material>` with `_LODn` / collision suffix kept last. Grouped by material object, never by name. Polygons, winding, positions and every layer value are copied exactly (never welded or triangulated) and read back; the node keeps its name, transform, pivots and children. _COL nodes, deformed or animated meshes and unreadable material data are skipped (SPLIT-SKIPPED). Runs after the other strict modes. The original mesh is gone, so Unity references to it must be re-pointed. |
+| `--split-manifest PATH` | With --split-by-material and --report-file: write a JSON manifest old mesh → new meshes, built from the report rows. Nothing is written next to the FBX files. |
 
 ## Strict modes in detail
 
@@ -204,7 +216,7 @@ Opt-in and independent; any combination of the three is allowed. They cannot be 
 - Any mesh error (STRICT-MESH-ERROR) or damaged channel (CHANNEL-DAMAGED) discards the scene before writing.
 - In strict runs neither the per-file lines nor the summary suggest legacy flags.
 
-**Rejected combinations.** Any strict flag plus any legacy repair flag exits 1 before any file is opened. Examples are --fill-missing-uv1, --strip-col-data, --rebuild-shading, --strip-tbn, --apply-materials-patch, --guess-textures and --convert-to-meters. --no-backup is rejected too. Allowed alongside: --detect-*, --classify-source, --debug-textures, --inspect, -n, -v, -r, -j, --report-file and --short-paths.
+**Combinations.** --remove-degenerate-polys and --remove-orphan-vertices combine with every strict mode; they run last, in a fixed order. Any strict flag plus any other legacy repair flag exits 1 before any file is opened, because those passes are not adapted to the strict modes' verified, version-preserving rewrite. Examples are --fill-missing-uv1, --strip-col-data, --rebuild-shading, --strip-tbn, --apply-materials-patch, --guess-textures and --convert-to-meters. --no-backup is rejected too. Allowed alongside: --detect-*, --classify-source, --debug-textures, --inspect, -n, -v, -r, -j, --report-file and --short-paths.
 
 **Report rows.** Every row carries node='…' mesh='…' kind=render|col|shared.
 
@@ -232,9 +244,92 @@ An inventory such as `uv,col|uv|uv` lists layers in order. `!` marks damage, `*`
 .\patch_fbx.exe -r --clean-col-geometry --report-file col.md "D:\Models"
 ```
 
-**Windows release verification:** MSVC 19.44 / FBX SDK 2020.3.9: all 3 CTest suites pass; the extracted ZIP passes 262 CLI integration checks on generated fixtures. The strict round trip changes FBX object UniqueIDs (34 of 34 in the fixture); ID stability is not guaranteed. The long-path case passes; the FBX 6.x rejection fixture is handwritten.
+**Windows verification for 1.1.1:** MSVC 19.44 / FBX SDK 2020.3.9: all 3 CTest suites pass; the extracted ZIP passes 262 CLI integration checks on generated fixtures. The strict round trip changes FBX object UniqueIDs (34 of 34 in the fixture); ID stability is not guaranteed. The long-path case passes; the FBX 6.x rejection fixture is handwritten.
 
 **Not verified:** Unity import/TexCoord mapping and sub-asset fileID stability, native 3ds Max smoothing, and every supported FBX version. The generated-fixture results do not establish production-asset compatibility. Unity mesh compression may requantize UVs after adding a channel; smoothing affects Normals=Calculate, not imported authored normals.
+
+## Mesh cleanup
+
+--remove-degenerate-polys and --remove-orphan-vertices look at every mesh once: render, _COL and meshes shared by both.
+
+- Degenerate: fewer than 3 distinct control points, or zero area (every corner within the tolerance of the line through the two farthest corners). Tolerance = max(1e-6 × bounding-box diagonal, 8 × FLT_EPSILON × largest coordinate): it follows the mesh's size and units and keeps small well-shaped polygons. A repeated corner on a polygon that still spans an area is kept and reported (REPEATED-CORNER-POLYS).
+- Orphans: control points no polygon uses. Removing polygons never renumbers control points; --remove-orphan-vertices drops the unused ones in order, including those removed polygons leave behind.
+- A changed mesh is rebuilt in place (same mesh object, name and connections), every value is copied and read back; a failure leaves the file untouched (CLEANUP-ERROR).
+- Skipped with a reason (CLEANUP-SKIPPED): deformed meshes, broken topology, unsupported or damaged layer elements, a cleanup that would leave no polygon.
+- Order: strict modes, split, degenerate polygons, orphan points — whatever the flag order. A dry run shows exactly what a real run removes; a second run is a no-op.
+- Rows: CLEANUP-MESH (polygonsRemoved, controlPointsRemoved, tolerance), CLEANUP-SKIPPED (degenerate, orphans, reason, detail), CLEANUP-ERROR, REPEATED-CORNER-POLYS.
+
+```powershell
+.\patch_fbx.exe -n -r -v --remove-degenerate-polys --remove-orphan-vertices --normalize-render-channels "D:\Models"
+.\patch_fbx.exe -r --report-file cleanup.md --remove-degenerate-polys --remove-orphan-vertices --normalize-render-channels "D:\Models"
+```
+
+## Orphan points without a re-export
+
+--remove-orphan-vertices saves the scene again through the FBX SDK, which rewrites the whole file. --prune-orphan-points is a separate opt-in mode that edits the binary file as bytes and never calls the SDK.
+
+- Orphan: a control point no polygon of its own Mesh Geometry references. Unity's imported mesh, LODs and coinciding coordinates are not consulted.
+- Edited: Vertices, PolygonVertexIndex (same polygons and corners in the same order, renumbered) and ByVertice / ByVertex layer arrays: normals, tangents, binormals (with W), UVs, colours, vertex creases. Direct: the removed points' tuples are dropped. IndexToDirect: their index entries are dropped; the value pool stays. Sizes and index ranges are checked first.
+- Untouched: per-corner, per-polygon, per-edge and AllSame data, Edges, materials, objects, connections, properties and the content of every other record. The FBX version is kept; record offsets, array headers and footer padding are recomputed (FBX SDK and Blender footer layouts are both preserved).
+- All or nothing per file: if one mesh with orphans (or a damaged index) fails a check, nothing is written; meshes that passed are listed as file-skipped. No fallback to an SDK re-export.
+- Mesh skip reasons: bounds-change, deformed, unsupported-connection, invalid-polygon-index, unterminated-polygon, unsupported-layer-element, unsupported-mapping, unsupported-reference, unknown-layer-field, unknown-geometry-field, layer-size-mismatch, layer-index-out-of-range, non-finite-control-point, unsupported-array, would-empty-mesh, unreadable-geometric-rotation.
+- File skip reasons: ascii-fbx, not-binary-fbx, unsupported-fbx-version (only 7.1–7.5 and 7.7), unknown-binary-layout, unknown-document-structure, selection-node-present, hard-linked-input, read-only-input, input-state-unknown, mesh-blocked.
+- bounds-change compares the exact axis-aligned box of all control points with that of the used ones, in the geometry's frame and, for a node whose GeometricRotation is not a multiple of 90°, in the rotated frame too, with the node's GeometricScaling applied first. unreadable-geometric-rotation also covers a GeometricScaling that cannot be read or is not finite.
+- Transaction: read once; build and verify in memory; write a temporary sibling, flush, read back, verify again; copy the original to a backup and compare it; re-read the input (must be unchanged); name the backup; open the input without sharing write access, compare it once more through that handle and replace it with one rename while it is held, so nothing another program writes in between is lost (an input open for writing elsewhere is an error). A failure before the rename removes the temporaries and leaves the input as it was. If the rename went through and only the check of the new file afterwards failed, the error says the file was replaced; the original is in the backup it names. .meta files are never opened.
+- A backup is always kept; --no-backup and every other mode or repair flag are rejected (exit 1). -n, -v, -r, -j, --report-file and --short-paths apply as usual. A skipped file is exit 0; a failed write or verification is exit 2.
+- Rows: PRUNE-MESH (removed, points, arrays), PRUNE-MESH-SKIPPED (orphans, points, reason, detail), PRUNE-FILE-SKIPPED (reason, detail), PRUNE-VERIFIED (object / connection / polygon / byte counts), PRUNE-ERROR.
+- Limits: the replace is a rename (new file object; hard-linked and read-only inputs are skipped). It uses POSIX rename semantics (Windows 10, NTFS or ReFS); on a file system without them the run ends in an error and the input is unchanged. A convex collider whose hull, but not box, depends on an orphan is not detected. Degenerate polygons, duplicates, welding and UV repair are not part of this mode.
+
+```powershell
+.\patch_fbx.exe -n -v --prune-orphan-points --report-file prune.md -r "D:\Copies\Models"
+.\patch_fbx.exe -v --prune-orphan-points -r "D:\Copies\Models"
+```
+
+## Zero-area triangles without a re-export
+
+--remove-degenerate-polys uses a size-relative tolerance and re-saves through the FBX SDK. --remove-exact-zero-area-triangles is a separate opt-in mode that edits the binary file as bytes, like --prune-orphan-points.
+
+- Removed: a polygon with exactly three corners whose (p1 - p0) x (p2 - p0) is zero in every component, evaluated exactly on the stored doubles. No epsilon; slivers stay. Quads and n-gons are never examined, split or triangulated. Kind: coincident (shared point or equal position) or collinear.
+- Edited by dropping entries only: PolygonVertexIndex; ByPolygonVertex layers (Direct data and W lose the tuples, IndexToDirect loses index entries, the pool stays); ByPolygon layers (materials, smoothing, holes, polygon groups); Edges (renumbered; an edge only a removed triangle had is dropped) and ByEdge layers. Control points, Vertices and ByVertice layers are never touched, even for points left unused.
+- Kept: order and values of the remaining polygons and corners, winding, objects, connections, transforms, materials, texture paths, the FBX version.
+- All or nothing per file. Extra skip reasons: ambiguous-edge-remap, by-edge-without-edges, material-slot-emptied, coordinate-out-of-exact-range, computed-tangents-may-change (the triangle has a UV0 area that is not exactly zero and shares position, normal and UV0 with a remaining corner, so MikkTSpace tangents computed on import would change there); the --prune-orphan-points reasons (bounds-change for a point left unused outside the box of the points in use, deformed, unknown layer / field, would-empty-mesh, ascii-fbx, ...) apply too. No fallback to a re-export.
+- Same transaction, backup and option rules as --prune-orphan-points; .meta files are never opened; a second run changes no byte.
+- Rows: ZERO-AREA-MESH (removed, triangles, edgesRemoved, edgesMoved, pointsLeftUnused, arrays), ZERO-AREA-TRIANGLE (mesh, polygon, corner, points, kind), ZERO-AREA-MESH-SKIPPED, ZERO-AREA-FILE-SKIPPED, ZERO-AREA-VERIFIED, ZERO-AREA-ERROR.
+
+```powershell
+.\patch_fbx.exe -n -v --remove-exact-zero-area-triangles --report-file zero.md -r "D:\Copies\Models"
+.\patch_fbx.exe -v --remove-exact-zero-area-triangles -r "D:\Copies\Models"
+```
+
+## Collider materials
+
+- Collision manifest: UTF-8, `<fbx path> TAB <model name>` per line, `#` comments, BOM/CRLF allowed; the path matches by whole components from the end, case-insensitively. Confirmation per mesh: exactly one Mesh Model of that name, geometry used by no unlisted Model (reasons: collider-not-found, collider-name-ambiguous, collider-not-a-mesh, collider-geometry-unknown, collider-geometry-shared).
+- --strip-collider-materials removes only: OO links Material → confirmed collider, the collider geometry's LayerElementMaterial and Layer entries naming it, Material objects no other Model uses (with their Texture OP links), the Definitions Material count and total. Kept: render materials and slots, Texture/Video objects and paths, other layers, geometry, transforms, global settings. Unity's built-in Default-Material is not affected.
+- Skip reasons: no-collision-manifest-entry, collider-not-confirmed, collider-material-link-type, collider-material-has-other-links, unknown-material-layer, definitions-count-mismatch, and the --prune-orphan-points file reasons. Rows: COLMAT-UNBIND, COLMAT-MATERIAL, COLMAT-LAYER, COLMAT-COLLIDER, COLMAT-FILE-SKIPPED, COLMAT-VERIFIED, COLMAT-ERROR.
+- With --remove-exact-zero-area-triangles the manifest exempts confirmed collision-only meshes from computed-tangents-may-change only; every other check stays.
+
+```powershell
+.\patch_fbx.exe -n -v --strip-collider-materials --collision-manifest D:\Audit\colliders.tsv --report-file colmat.md -r "D:\Copies\Assets"
+.\patch_fbx.exe -v --strip-collider-materials --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
+.\patch_fbx.exe -v --remove-exact-zero-area-triangles --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
+```
+
+## ASCII to binary
+
+A rewrite keeps the input's encoding: ASCII stays ASCII. --convert-ascii-to-binary is the opt-in exception and re-saves every ASCII FBX as binary through the FBX SDK.
+
+- Trigger: the input is ASCII FBX. Binary inputs are not rewritten by this flag; other repair flags of the same run apply to both as usual.
+- The flag adds no edit of its own, but it is an SDK re-save, not a byte-level edit: the file is written at the SDK's native FBX version (FBX 2020, 7.7), and object IDs, property order and the creator stamp are the SDK's.
+- Check before publishing: the staged export is read back and must start with the binary FBX header, otherwise the file is left untouched (exit 2).
+- Backup: .fbx.bak holds the ASCII original unless --no-backup. As in every legacy rewrite, a backup that cannot be created is a warning and the file is still converted. .meta files are never opened. A second run finds a binary file and does nothing.
+- Output: -n prints "ASCII FBX (would convert to binary with --convert-ascii-to-binary)"; a real run with -v prints "converted from ASCII to binary FBX". Report row ASCII-ENCODING; summary line "ASCII files". Runs without the flag print and report what they did before.
+- Rejected (exit 1) next to the strict modes, which keep the encoding and the FBX version, and next to --prune-orphan-points, which skips ASCII files (ascii-fbx). Convert first, then run those in a separate pass.
+
+```powershell
+.\patch_fbx.exe -n -v --convert-ascii-to-binary -r "D:\Copies\Models"
+.\patch_fbx.exe -v --convert-ascii-to-binary -r "D:\Copies\Models"
+.\patch_fbx.exe -n -v --prune-orphan-points -r "D:\Copies\Models"
+```
 
 ## Internal arguments
 
@@ -246,7 +341,7 @@ UV0/UV1/UV2 are FBX indices 0/1/2, corresponding to Max map channels 1/2/3. Cons
 
 Flag order does not control repair order. The tool orders its own passes: axes before units and mesh patches; TBN stripping before baking; UV-based shading before the general rebuild. Use UV-based shading only when chart seams match intended hard edges.
 
-A successful rewrite creates .fbx.bak; a later rewrite refreshes it. Audits, -n and no-op repairs leave it unchanged. --no-backup disables it for legacy repairs and is rejected with strict modes. An FBX SDK re-save is not byte-identical to the input.
+A successful rewrite creates .fbx.bak, the original, which is never replaced: a later rewrite keeps its backup as .fbx.bak.2, .bak.3, ... and lists every version (UTC time, size, SHA-256, tool version) in .fbx.bak.manifest. Audits, -n and no-op repairs write nothing. --no-backup disables it for legacy repairs and is rejected with strict modes and with --prune-orphan-points. An FBX SDK re-save is not byte-identical to the input. Vertex colours outside [0, 1], which the SDK reader clamps on import, are read from the file and restored (COLOR-RANGE-RESTORED); if they cannot be verified a strict rewrite refuses the file and a legacy rewrite warns (COLOR-RANGE-UNVERIFIED).
 
 Exit codes: 0 completed (findings alone are not failure), 1 invalid CLI/no eligible inputs, 2 at least one file failed.
 

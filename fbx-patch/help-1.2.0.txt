@@ -210,7 +210,7 @@ Options:
                               mapped meshes. With it set, tangents
                               are written in Unity-MikkT-
                               compatible convention.
-                              
+
                               Workflow on the Unity side: after
                               bake, set the FBX importer's
                               Model → Tangents dropdown from the
@@ -222,7 +222,7 @@ Options:
                               meshes that ship without explicit
                               tangents (the Unity FBX Exporter
                               round-trip pattern).
-                              
+
                               Mutually inclusive with --strip-
                               tangents-binormals: strip runs first
                               (removes any pre-existing tangent
@@ -331,7 +331,7 @@ Options:
                                    regenerates per-corner normals
                                    using the same smGroup-aware
                                    averaging rule.
-                              
+
                               Result: a self-contained FBX where
                               Unity reads explicit normals
                               (Normals: Calculate not required),
@@ -355,7 +355,7 @@ Options:
                               AND regenerates per-corner normals
                               using the same smGroup-aware averaging
                               rule --rebuild-shading uses.
-                              
+
                               Use case: FBX from a workflow that
                               stripped BOTH smoothing and explicit
                               normals but where the UV layout was
@@ -366,7 +366,7 @@ Options:
                               has no signal to derive smoothing from
                               in that case — UV charts ARE the
                               signal.
-                              
+
                               Runs BEFORE --rebuild-shading so the
                               combination (both flags set) ends with
                               UV-derived smGroups + normals consistent
@@ -389,7 +389,7 @@ Options:
                               broken lighting at any non-origin
                               transform, custom shaders that sample
                               normal.w stuck at 1.
-                              
+
                               The fix walks every normal layer's
                               direct array and zeroes W where
                               |W| > 1e-12. Idempotent on already-
@@ -1064,7 +1064,7 @@ Options:
                                    rotation. Severity-gated: needs
                                    mismatch ratio >= 0.25 across
                                    >= 50 scored polys to fire path B.
-                              
+
                               Order is fixed: runs as ApplyPatch
                               PRE-PASS 0, BEFORE --convert-to-meters
                               (PRE-PASS 1) and BEFORE every per-mesh
@@ -1072,13 +1072,13 @@ Options:
                               elements during its walk and would
                               silently revert per-mesh fixes if
                               they ran first.
-                              
+
                               Forces --detect-broken-axis +
                               --detect-axis-mismatch ON during
                               Analyze regardless of the user's
                               flags — the fix needs the audits to
                               choose A vs B.
-                              
+
                               Destructive: rewrites every node
                               transform, mesh control point, normal.
                               Always backed up via .bak unless

@@ -1,8 +1,10 @@
 # MAX ModelBatch: illustrated user guide
 
-**Version 1.3.11 · 3ds Max 2022-2027 · FBX + optional GLB · examples from Max 2024**
+**Version 1.3.12 · 3ds Max 2022-2027 · FBX + optional GLB · examples from Max 2024**
 
 Batch-import, prepare and export models with a dockable Max panel: create export Dummies, write one FBX per asset, import files in batches, compare UV seams, preview LODs and route models into project folders using export subpaths.
+
+GLB checks each vertex attribute count against the position count. Validation rejects inconsistent meshes and preserves the declared number of components for RGB and RGBA colors.
 
 Version 1.3.11 omits hidden faces from UV Seams and UV1 Checker and keeps selected edges visible in their native selection color. The separate FBX Patch Tool 1.1.1 adds strict channel modes and copies UV0 into a missing UV1. Screenshots show earlier Max 2024 builds; follow the current labels in this guide. Native runtime of the new viewport behavior remains unverified on all hosts. Names, paths and checked options in images are examples.
 
@@ -27,7 +29,7 @@ Version 1.3.11 omits hidden faces from UV Seams and UV1 Checker and keeps select
 <a id="install"></a>
 ## 1. Install and open
 
-1. Open the [1.3.11 release](https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/v1.3.11). Download the archive **for your exact Max year**. For Max 2024, [download the standard build](https://github.com/SashaRX/MaxModelBatch-Releases/releases/download/v1.3.11/MaxModelBatch_v1.3.11_3dsMax2024.zip).
+1. Open the [1.3.12 release](https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/v1.3.12). Download the archive **for your exact Max year**. For Max 2024, [download the standard build](https://github.com/SashaRX/MaxModelBatch-Releases/releases/download/v1.3.12/MaxModelBatch_v1.3.12_3dsMax2024.zip).
 2. Close Max. Extract the archive into a permanent folder such as `C:\Tools\MaxModelBatch\2024`. The plugin file is `MaxModelBatch.dlu`. Historical releases through 1.2.0 use `TS_UnityExport.dlu`.
 3. In Max, open **Customize → Configure System Paths → 3rd-Party Plug-Ins → Add**. Add the folder containing the `.dlu`, then restart Max.
 4. Open **Scripting → MAX ModelBatch** on **Max 2022-2024**, or **MAX ModelBatch → MAX ModelBatch** on **Max 2025-2027**. The legacy menu fallback on older hosts is also **MAX ModelBatch**. In the published **1.2.0** build, the command is still **Unity FBX Exporter**, under **Scripting** or **Unity Tools**.
@@ -47,7 +49,7 @@ Dock the panel wherever it suits your workspace. The **Export** tab keeps **Proj
 
 Place one asset's render meshes and collision meshes under one Dummy. If you already have that hierarchy, start with Analyze.
 
-These steps match the public **1.3.11** downloads and the updated PDF. Screenshots show earlier builds and may omit the new tag and material controls; follow the current button names below.
+These steps match the public **1.3.12** downloads and the updated PDF. Screenshots show earlier builds and may omit the new tag and material controls; follow the current button names below.
 
 1. Select the meshes of one asset in Max. Open **Export → Models**.
 2. Enter an informative **Asset name**, such as `TrashCan`. Toggle **At center / At bottom / At LOD0 pivot**, optionally enable **Auto LODs**, and click **Create Dummy** above the model list.
@@ -389,7 +391,7 @@ When **Auto-scroll** is on, new messages keep timestamps and levels visible at t
 
 The **Updates / Log** page contains update actions and a collapsible **Log** section with Copy, Clear and Auto-scroll.
 
-**Public manual update:** download the 1.3.11 ZIP for your exact Max year and feature variant from [Downloads](/downloads/#modelbatch). Save your scene, close Max, replace the installed `.dlu` and restart. For GLB builds, also install the matching tools package. No GitHub account is needed for these public downloads.
+**Public manual update:** download the 1.3.12 ZIP for your exact Max year and feature variant from [Downloads](/downloads/#modelbatch). Save your scene, close Max, replace the installed `.dlu` and restart. For GLB builds, also install the matching tools package. No GitHub account is needed for these public downloads.
 
 The **in-plugin updater still uses the private development repository**. Its actions require `gh auth login` with repository access and a writable plugin folder. Publishing public ZIPs does not change that requirement.
 
@@ -427,7 +429,7 @@ Analyze and highlighting are read-only. Project/Weld move existing vertices with
 
 The **GLB / meshopt** tab is included only in `_GLB.zip` and `_MeshAlign_GLB.zip` plugin builds. Standard and Mesh Align builds without GLB keep the FBX workflows.
 
-1. Download the plugin and its matching `_GLB_Tools.zip` or `_MeshAlign_GLB_Tools.zip` for the **same 1.3.11 version, Max year and feature variant** from [Downloads](/downloads/#modelbatch).
+1. Download the plugin and its matching `_GLB_Tools.zip` or `_MeshAlign_GLB_Tools.zip` for the **same 1.3.12 version, Max year and feature variant** from [Downloads](/downloads/#modelbatch).
 2. Extract the tools into a permanent writable folder. Keep the manifests and licenses. In GLB settings select its `gltfpack.exe` and `MaxModelBatchGlbWorker.exe`; the worker must match the plugin build. Replace the tools together with every GLB plugin update.
 3. Use **Scene export** to analyze Dummy roots, apply the shared subpaths/filter, check models and export current evaluated static geometry, including unsaved edits. GLB capture does not run FBX pivot preparation or collapse the scene stack.
 4. Use **Pack existing GLB** for existing files. Check the selected compatibility profile and validation report before using optimized output in your target application.

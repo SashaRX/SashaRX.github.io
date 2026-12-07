@@ -1,10 +1,10 @@
-# FBX Patch Tool 1.2.0
+# FBX Patch Tool 1.2.1
 
 Complete Windows x64 command reference. No Max, Unity or Qt installation is needed.
 
 Audit and repair existing FBX libraries: materials, textures, UVs, vertex colors, collisions, normals, smoothing, units, axes, geometry and metadata. Process multiple files and folders in one run.
 
-Download: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.2.0
+Download: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.2.1
 
 ## Quick start
 
@@ -313,6 +313,16 @@ An inventory such as `uv,col|uv|uv` lists layers in order. `!` marks damage, `*`
 .\patch_fbx.exe -v --strip-collider-materials --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
 .\patch_fbx.exe -v --remove-exact-zero-area-triangles --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
 ```
+
+### Generate a collision manifest in Unity
+
+Extract the complete ZIP. From the folder containing `patch_fbx.exe` and `RunCollisionManifestAudit.ps1`, run this command with Unity Editor 6000.2.6f2 installed. Replace the paths with your project, an existing model folder and a work directory outside the project. Allow enough disk space for a physical copy of Assets, Packages and ProjectSettings.
+
+```powershell
+.\RunCollisionManifestAudit.ps1 -SourceProject 'D:\Game' -ModelFolders 'Assets/Models' -WorkDirectory 'D:\CollisionAudit'
+```
+
+On success the runner prints the path to `collision-manifest.tsv`. Review the exclusions in `audit-meshes.tsv` and their references in `audit-report.json` before passing the manifest to `--collision-manifest`. The default requires a MeshCollider reference and a `_COL` node name. A renderer, including a disabled one, excludes the mesh. The audit checks scenes, prefabs and imported package assets. It excludes models in Resources or assigned to AssetBundles and stops on binary scenes or prefabs. Runtime uses created by scripts still require project-specific review.
 
 ## ASCII to binary
 

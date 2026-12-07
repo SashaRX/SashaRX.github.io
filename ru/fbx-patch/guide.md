@@ -1,10 +1,10 @@
-# FBX Patch Tool 1.2.0
+# FBX Patch Tool 1.2.1
 
 Полный справочник команд для Windows x64. Работает без Max, Unity и Qt.
 
 Программа проверяет и исправляет существующие FBX: материалы, текстуры, UV, вершинные цвета, коллизии, нормали, сглаживание, единицы, оси, геометрию и метаданные. Несколько файлов и папок можно обработать одним запуском.
 
-Скачать: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.2.0
+Скачать: https://github.com/SashaRX/MaxModelBatch-Releases/releases/tag/patch-fbx-v1.2.1
 
 ## Начало работы
 
@@ -313,6 +313,16 @@
 .\patch_fbx.exe -v --strip-collider-materials --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
 .\patch_fbx.exe -v --remove-exact-zero-area-triangles --collision-manifest D:\Audit\colliders.tsv -r "D:\Copies\Assets"
 ```
+
+### Создание манифеста коллизий в Unity
+
+Распакуйте ZIP целиком. В папке с `patch_fbx.exe` и `RunCollisionManifestAudit.ps1` выполните команду с установленным Unity Editor 6000.2.6f2. Укажите свой проект, существующую папку моделей и рабочий каталог вне проекта. Для физической копии Assets, Packages и ProjectSettings потребуется свободное место.
+
+```powershell
+.\RunCollisionManifestAudit.ps1 -SourceProject 'D:\Game' -ModelFolders 'Assets/Models' -WorkDirectory 'D:\CollisionAudit'
+```
+
+При успехе раннер напечатает путь к `collision-manifest.tsv`. Перед передачей файла в `--collision-manifest` проверьте исключения в `audit-meshes.tsv` и ссылки в `audit-report.json`. По умолчанию для включения меша нужна ссылка MeshCollider и имя узла с суффиксом `_COL`. Рендерер, в том числе выключенный, исключает меш. Аудит проверяет сцены, префабы и импортируемые ассеты пакетов. Модели из Resources и модели с назначенным AssetBundle исключаются. Бинарная сцена или префаб останавливают аудит. Использование мешей, которое создаёт код во время игры, требует отдельной проверки в проекте.
 
 ## ASCII в binary
 

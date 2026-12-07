@@ -1,5 +1,11 @@
 # FBX Patch Tool validation
 
+## 1.2.1 release scope
+
+The Windows packaging step includes the PowerShell audit runner and its three Unity Editor files in the ZIP checksum manifest. It runs the pure C# decision tests against the extracted rules and exercises the extracted EXE on generated FBX fixtures. Production-project imports and collider references require validation in Unity 6000.2.6f2.
+
+A separate Windows run opened a generated FBX and prefab in Unity Editor 6000.2.6f2. The packaged audit listed only `Door_COL`, excluded the mesh drawn by a renderer, and confirmed that the source project was unchanged. Windows runner checks also covered a failing process, a stale report and a malformed manifest.
+
 ## 1.2.0 release scope
 
 The Windows release build runs all CTest suites with MSVC and the Autodesk FBX SDK.
